@@ -76,7 +76,46 @@ export const ThirdPartyWidget = () => {
   };
 
   useEffect(() => {
-    fetchSurpriseAnime();
+    let ignore = false;
+    async function loadInitialAnime() {
+      try {
+        const randomOffset = Math.floor(Math.random() * 40);
+        const url = `https://kitsu.io/api/edge/anime?sort=-averageRating&page[limit]=1&page[offset]=${randomOffset}`;
+
+        console.log("[ThirdPartyWidget] Consumiendo API externa con fetch():", url);
+        const response = await fetch(url, {
+          headers: {
+            Accept: "application/vnd.api+json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP Error: ${response.status}`);
+        }
+
+        const json = await response.json();
+        if (!ignore) {
+          if (json.data && json.data.length > 0) {
+            setAnime(json.data[0]);
+          } else {
+            throw new Error("No se obtuvieron registros de la API.");
+          }
+        }
+      } catch (err) {
+        if (!ignore) {
+          console.error("Error al consumir API externa de anime:", err);
+          setError("No se pudo cargar la recomendación externa.");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+    loadInitialAnime();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const currentQuote = ANIME_QUOTES[quoteIndex];

@@ -14,35 +14,32 @@ export const DashboardScreen = () => {
   const myList = useSelector((state) => state.myList);
   const savedCount = Array.isArray(myList) ? myList.length : 0;
 
+  const isStaff = Boolean(currentUser?.is_staff);
+
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isStaff);
   const [error, setError] = useState(null);
   const [processingId, setProcessingId] = useState(null);
 
-  const isStaff = Boolean(currentUser?.is_staff);
-
   useEffect(() => {
+    if (!isStaff) return;
     let isMounted = true;
-    if (isStaff) {
-      fetchUsersApi()
-        .then((data) => {
-          if (isMounted) {
-            setUsers(data);
-            setLoading(false);
-          }
-        })
-        .catch((err) => {
-          if (isMounted) {
-            const msg =
-              err.response?.data?.detail ||
-              "Error al obtener usuarios desde Django.";
-            setError(msg);
-            setLoading(false);
-          }
-        });
-    } else {
-      setLoading(false);
-    }
+    fetchUsersApi()
+      .then((data) => {
+        if (isMounted) {
+          setUsers(data);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (isMounted) {
+          const msg =
+            err.response?.data?.detail ||
+            "Error al obtener usuarios desde Django.";
+          setError(msg);
+          setLoading(false);
+        }
+      });
 
     return () => {
       isMounted = false;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, Button, Spinner, Badge, Form } from "react-bootstrap";
 
 const API_BASE_URL =
@@ -40,7 +40,7 @@ export const SoapViewerWidget = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchSoapData = async (selectedCode = code) => {
+  const fetchSoapData = useCallback(async (selectedCode) => {
     setLoading(true);
     setError(null);
     try {
@@ -58,10 +58,37 @@ export const SoapViewerWidget = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchSoapData("JP");
+    let ignore = false;
+    const fetchInitial = async () => {
+      try {
+        const url = `${API_BASE_URL}/api/v1/soap/country/?code=JP`;
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP Error: ${response.status}`);
+        }
+        const json = await response.json();
+        if (!ignore) {
+          setData(json);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(
+            err.message || "Error al consultar el servicio SOAP desde Django."
+          );
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+    fetchInitial();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const handleCountryChange = (e) => {
