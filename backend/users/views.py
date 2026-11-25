@@ -10,6 +10,8 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 from zeep import Client
 from zeep.helpers import serialize_object
+from zeep.transports import Transport
+from requests import Session
 
 from users.models import User
 from users.serializers import UserSerializer, UserProfileSerializer, RegisterUserSerializer
@@ -132,6 +134,13 @@ class SoapCountryInfoView(APIView):
     permission_classes = [AllowAny]
     WSDL_URL = "http://webservices.oorsprong.org/websamples.countryinfo/CountryInfoService.wso?WSDL"
 
+    @classmethod
+    def get_client(cls):
+        session = Session()
+        session.headers.update({"User-Agent": "AnimeRecommended/1.0"})
+        transport = Transport(session=session, timeout=6, operation_timeout=6)
+        return Client(cls.WSDL_URL, transport=transport)
+
     @swagger_auto_schema(
         operation_description=(
             "Consume un Web Service SOAP público (CountryInfoService) utilizando la librería Zeep.\n"
@@ -162,7 +171,7 @@ class SoapCountryInfoView(APIView):
             )
 
         try:
-            client = Client(self.WSDL_URL)
+            client = self.get_client()
             country_name = client.service.CountryName(sCountryISOCode=country_code)
             capital = client.service.CapitalCity(sCountryISOCode=country_code)
             phone_code = client.service.CountryIntPhoneCode(sCountryISOCode=country_code)
